@@ -173,7 +173,7 @@ typedef struct Plugin
 #endif // DEBUG
 
     void*   gui;
-    int     width, height; // retained gui size
+    int     normalized_width, normalized_height; // retained gui size
     bool    lfo_section_open;
     uint8_t selected_lfo_idx;
     bool    autogain_on;         // default on

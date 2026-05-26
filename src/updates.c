@@ -14,7 +14,7 @@ xt_thread_ptr_t g_updates_thread   = NULL;
 https_response  g_updates_response = {0};
 
 // [unknown thread]
-int check_updates_thread(void*)
+int check_updates_thread(void* argv)
 {
     const char* pathname = "/api/v1/products/version?name=" CPLUG_PLUGIN_NAME "&version=" CPLUG_PLUGIN_VERSION;
     https_get(&g_updates_response, "exacoustics.com", 443, pathname);

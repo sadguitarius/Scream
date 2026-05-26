@@ -220,8 +220,9 @@ void draw_lfo_section(GUI* gui)
     LayoutMetrics*  lm  = &gui->layout;
     IMPointsData*   imp = &gui->imp;
 
+    float content_scale = gui ? pw_get_content_scale_factor(gui->pw) : 0.0f;
     const float SCALE          = lm->param_scale;
-    const float PADDING        = floorf(8 * lm->content_scale);
+    const float PADDING        = floorf(8 * content_scale);
     const float LFO_TAB_WIDTH  = floorf(64 * SCALE);
     const float LFO_TAB_HEIGHT = floorf(28 * SCALE);
 
@@ -235,16 +236,16 @@ void draw_lfo_section(GUI* gui)
     // const float SHAPES_WIDTH         = floorf(40 * SCALE); // LFO shape buttons are square
     const float SHAPES_WIDTH = snapf(LFO_TAB_HEIGHT, 2); // LFO shape buttons are square
 
-    const float CONTENT_PADDING_X = floorf(32 * lm->content_scale);
-    const float CONTENT_PADDING_Y = floorf(16 * lm->content_scale);
+    const float CONTENT_PADDING_X = floorf(32 * content_scale);
+    const float CONTENT_PADDING_Y = floorf(16 * content_scale);
 
     const float PATTERN_WIDTH                = floorf(200 * SCALE);
     const float PATTERN_NUMBER_LABEL_PADDING = floorf(32 * SCALE);
     const float PATTERN_SLIDER_WIDTH         = PATTERN_WIDTH - 2 * PATTERN_NUMBER_LABEL_PADDING;
     const float PATTERN_TRIANGLE_HEIGHT      = floorf(12 * SCALE);
 
-    const float    DISPLAY_PADDING_TOP    = floorf(48 * lm->content_scale);
-    const float    DISPLAY_PADDING_BOTTOM = floorf(32 * lm->content_scale);
+    const float    DISPLAY_PADDING_TOP    = floorf(48 * content_scale);
+    const float    DISPLAY_PADDING_BOTTOM = floorf(32 * content_scale);
     const unsigned FONT_SIZE              = (unsigned)(14 * SCALE);
 
     if (im->frame.events & ((1 << PW_EVENT_RESIZE_UPDATE) | (1 << PW_EVENT_CONTENT_SCALE_FACTOR_CHANGED)))

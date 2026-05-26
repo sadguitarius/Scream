@@ -22,8 +22,6 @@ typedef struct LayoutMetrics
     float scale_x;
     float scale_y;
 
-    float content_scale;
-
     float height_header;
     float height_footer;
 

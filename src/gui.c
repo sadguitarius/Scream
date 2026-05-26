@@ -366,8 +366,6 @@ void* pw_create_gui(void* _plugin, void* _pw)
     gui->plugin = p;
     p->gui      = gui;
 
-    extern float system_get_content_scale();
-    gui->layout.content_scale = system_get_content_scale();
 
     sg_environment env;
     memset(&env, 0, sizeof(env));
@@ -510,19 +508,21 @@ void pw_get_info(struct PWGetInfo* info)
     if (info->type == PW_INFO_INIT_SIZE)
     {
         Plugin* p = info->init_size.plugin;
+        GUI *gui = p->gui;
 
         uint32_t screen_width  = 0;
         uint32_t screen_height = 0;
         pw_get_screen_size(&screen_width, &screen_height);
+        float scale = gui ? pw_get_content_scale_factor(gui->pw) : 1.0f;
 
-        uint32_t max_width  = (uint32_t)((float)screen_width * 0.8f);
-        uint32_t max_height = (uint32_t)((float)screen_height * 0.8f);
+        uint32_t max_width  = (uint32_t)((float)screen_width * 0.8f) / scale;
+        uint32_t max_height = (uint32_t)((float)screen_height * 0.8f) / scale;
 
-        p->width  = xm_minu(max_width, p->width);
-        p->height = xm_minu(max_height, p->height);
+        p->normalized_width  = xm_minu(max_width, p->normalized_width);
+        p->normalized_height = xm_minu(max_height, p->normalized_height);
 
-        info->init_size.width  = p->width;
-        info->init_size.height = p->height;
+        info->init_size.width  = p->normalized_width;
+        info->init_size.height = p->normalized_height;
     }
     else if (info->type == PW_INFO_CONSTRAIN_SIZE)
     {
@@ -531,10 +531,10 @@ void pw_get_info(struct PWGetInfo* info)
         uint32_t width  = info->constrain_size.width;
         uint32_t height = info->constrain_size.height;
 
-        float    content_scale  = xm_maxf(1, gui->layout.content_scale);
-        uint32_t min_width      = (uint32_t)(GUI_MIN_WIDTH * content_scale);
-        uint32_t min_height     = (uint32_t)(GUI_MIN_HEIGHT * content_scale);
-        uint32_t content_height = (uint32_t)(CONTENT_HEIGHT * content_scale);
+        float scale = gui ? pw_get_content_scale_factor(gui->pw) : 1.0f;
+        uint32_t min_width      = (uint32_t)(GUI_MIN_WIDTH * scale);
+        uint32_t min_height     = (uint32_t)(GUI_MIN_HEIGHT * scale);
+        uint32_t content_height = (uint32_t)(CONTENT_HEIGHT * scale);
 
         if (gui->plugin->lfo_section_open)
         {
@@ -563,8 +563,9 @@ bool pw_event(const PWEvent* event)
     if (event->type == PW_EVENT_RESIZE_UPDATE)
     {
         // Retain size info for when the GUI is destroyed / reopened
-        gui->plugin->width  = event->resize.width;
-        gui->plugin->height = event->resize.height;
+        float scale = gui ? pw_get_content_scale_factor(gui->pw) : 1.0f;
+        gui->plugin->normalized_width = event->resize.width / scale;
+        gui->plugin->normalized_height = event->resize.height / scale;
 
         gui->last_resize_time = xtime_now_ns();
     }
@@ -765,7 +766,17 @@ bool pw_event(const PWEvent* event)
 
     if (event->type == PW_EVENT_CONTENT_SCALE_FACTOR_CHANGED)
     {
-        gui->layout.content_scale = event->content_scale_factor;
+        Plugin *plugin = gui->plugin;
+        float scale = event->content_scale_factor;
+        if (scale <= 0) scale = 1.0f;
+        uint32_t width = (uint32_t)(scale * plugin->normalized_width);
+        uint32_t height = (uint32_t)(scale * plugin->normalized_height);
+
+        if (plugin->cplug_ctx->type != CPLUG_PLUGIN_IS_STANDALONE)
+            plugin->cplug_ctx->requestResize(plugin->cplug_ctx, width,
+                                               height);
+        else
+            cplug_setSize(gui->pw, width, height);
     }
 
     return false;
@@ -1158,8 +1169,9 @@ void pw_tick(void* _gui)
     // Recalculate layout metrics
     if (im->frame.events & ((1 << PW_EVENT_RESIZE_UPDATE) | (1 << PW_EVENT_CONTENT_SCALE_FACTOR_CHANGED)))
     {
-        lm->width  = p->width;
-        lm->height = p->height;
+        float scale = gui ? pw_get_content_scale_factor(gui->pw) : 1.0f;
+        lm->width  = p->normalized_width * scale;
+        lm->height = p->normalized_height * scale;
 
         int init_height = GUI_INIT_HEIGHT;
         int top_height  = lm->height;
